@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import morgan from 'morgan';
+import mongoose from 'mongoose';
 
 import authRoutes from './routes/authRoutes.js';
 import patientRoutes from './routes/patientRoutes.js';
@@ -68,7 +69,13 @@ export function createApp() {
   });
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', service: 'healthtriage-backend', timestamp: new Date().toISOString() });
+    const dbReady = mongoose.connection.readyState === 1;
+    res.json({
+      status: 'ok',
+      service: 'healthtriage-backend',
+      database: dbReady ? 'connected' : 'unavailable',
+      timestamp: new Date().toISOString(),
+    });
   });
 
   app.use('/api/auth', authLimiter, authRoutes);

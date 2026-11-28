@@ -57,7 +57,7 @@ export function classifyProviderError(err, providerName = 'gemini') {
       permanent: true,
       httpStatus: 503,
       errorCode: 'AI_CONFIG_MISSING',
-      userMessage: 'AI follow-up service is not configured. You may continue with manual triage questions.',
+      userMessage: 'AI API key not configured. Continuing with manual triage questions.',
     };
   }
   if (isPermanentAuthError(status, reason)) {

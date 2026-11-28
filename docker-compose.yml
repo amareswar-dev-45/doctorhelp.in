@@ -1,0 +1,86 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - healthtriage_net
+
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: 8000
+      AI_SERVICE_INTERNAL_KEY: ${AI_SERVICE_INTERNAL_KEY:-hackathon_internal_key}
+      WHISPER_MODEL: ${WHISPER_MODEL:-base}
+      WHISPER_CACHE_DIR: /app/.cache/whisper
+    volumes:
+      - ai_cache:/app/.cache
+    networks:
+      - healthtriage_net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      PORT: 5000
+      NODE_ENV: production
+      MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/healthtriage}
+      USE_IN_MEMORY_DB: ${USE_IN_MEMORY_DB:-false}
+      JWT_SECRET: ${JWT_SECRET:-hackathon_eval_jwt_secret_change_in_prod}
+      JWT_EXPIRES_IN: 7d
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      SECONDARY_AI_PROVIDER: ${SECONDARY_AI_PROVIDER:-}
+      SECONDARY_AI_API_KEY: ${SECONDARY_AI_API_KEY:-}
+      SECONDARY_AI_BASE_URL: ${SECONDARY_AI_BASE_URL:-}
+      SECONDARY_AI_MODEL: ${SECONDARY_AI_MODEL:-}
+      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
+      PYTHON_AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_INTERNAL_KEY: ${AI_SERVICE_INTERNAL_KEY:-hackathon_internal_key}
+      FRONTEND_URL: http://localhost:5173
+      CORS_ORIGINS: http://localhost:5173,http://localhost:80
+      DOCTOR_EMAIL: ${DOCTOR_EMAIL:-doctor@gmail.com}
+      DOCTOR_PASSWORD: ${DOCTOR_PASSWORD:-doctor@123}
+      DOCTOR_NAME: ${DOCTOR_NAME:-Dr. Medical Officer}
+    depends_on:
+      - mongo
+      - ai-service
+    volumes:
+      - backend_uploads:/app/uploads
+    networks:
+      - healthtriage_net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    networks:
+      - healthtriage_net
+
+networks:
+  healthtriage_net:
+    driver: bridge
+
+volumes:
+  mongo_data:
+  ai_cache:
+  backend_uploads:

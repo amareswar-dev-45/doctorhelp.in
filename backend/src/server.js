@@ -7,8 +7,15 @@ import { validateAIProvidersOnStartup } from './services/aiProviderService.js';
 const PORT = process.env.PORT || 5000;
 
 async function start() {
-  await connectDB();
-  await seedPredefinedDoctor();
+  try {
+    await connectDB();
+    await seedPredefinedDoctor();
+  } catch (dbErr) {
+    console.error(
+      'Database connection unavailable — starting server in degraded mode:',
+      dbErr.message
+    );
+  }
   await validateAIProvidersOnStartup();
   const app = createApp();
   app.listen(PORT, () => {
