@@ -31,10 +31,28 @@ afterAll(async () => {
 });
 
 describe('HealthTriage Updated Integration Tests', () => {
-  it('GET /api/health returns ok', async () => {
+  it('GET /api/health returns ok and allows Vercel CORS preflight on /api/auth/login', async () => {
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('ok');
+
+    const preflight = await request(app)
+      .options('/api/auth/login')
+      .set('Origin', 'https://doctorhelp-in-seven.vercel.app')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'Content-Type,Authorization');
+
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers['access-control-allow-origin']).toBe(
+      'https://doctorhelp-in-seven.vercel.app'
+    );
+    expect(preflight.headers['access-control-allow-credentials']).toBe('true');
+
+    const blocked = await request(app)
+      .options('/api/auth/login')
+      .set('Origin', 'https://evil.example.com')
+      .set('Access-Control-Request-Method', 'POST');
+    expect(blocked.status).toBe(403);
   });
 
   it('blocks public doctor signup and logs in predefined doctor without duplicates', async () => {
