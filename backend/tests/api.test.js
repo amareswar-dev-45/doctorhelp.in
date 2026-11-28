@@ -17,6 +17,7 @@ beforeAll(async () => {
   process.env.JWT_SECRET = 'test_secret_key_for_vitest';
   process.env.USE_IN_MEMORY_DB = 'true';
   process.env.MONGODB_URI = '';
+  process.env.PYTHON_AI_SERVICE_URL = 'http://127.0.0.1:8000';
   process.env.DOCTOR_EMAIL = 'doctor@gmail.com';
   process.env.DOCTOR_PASSWORD = 'doctor@123';
   await connectDB();

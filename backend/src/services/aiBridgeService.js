@@ -2,7 +2,11 @@ import fs from 'node:fs';
 import axios from 'axios';
 
 const AI_URL = () =>
-  (process.env.PYTHON_AI_SERVICE_URL || process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+  (
+    process.env.PYTHON_AI_SERVICE_URL ||
+    process.env.AI_SERVICE_URL ||
+    'https://doctorhelp-in.onrender.com'
+  ).replace(/\/$/, '');
 const AI_KEY = () => process.env.AI_SERVICE_INTERNAL_KEY || '';
 
 function internalHeaders() {
@@ -22,13 +26,15 @@ export async function runOCRService({ filePath, originalFilename, mimeType }) {
       method: 'POST',
       headers: internalHeaders(),
       body: form,
+      signal: AbortSignal.timeout(60000),
     });
 
     if (!res.ok) {
       throw new Error(`AI OCR service returned ${res.status}`);
     }
     return await res.json();
-  } catch {
+  } catch (err) {
+    console.error('[AIBridge:OCR] Request failed:', err.message);
     return {
       engine: 'unavailable',
       rawText: '',
@@ -94,6 +100,7 @@ export async function runSTTService({ filePath, originalFilename, mimeType, lang
       method: 'POST',
       headers: internalHeaders(),
       body: form,
+      signal: AbortSignal.timeout(60000),
     });
 
     if (!res.ok) {
@@ -101,7 +108,8 @@ export async function runSTTService({ filePath, originalFilename, mimeType, lang
       throw new Error(`Whisper service returned ${res.status}: ${errText}`);
     }
     return await res.json();
-  } catch {
+  } catch (err) {
+    console.error('[AIBridge:STT] Whisper request failed:', err.message);
     return {
       engine: 'unavailable',
       transcript: '',
@@ -119,7 +127,7 @@ export async function runTranslateService({ text, sourceLang = 'auto', targetLan
     const res = await axios.post(
       `${AI_URL()}/translate`,
       { text, source_lang: sourceLang, target_lang: targetLang },
-      { headers: internalHeaders(), timeout: 15000 }
+      { headers: internalHeaders(), timeout: 25000 }
     );
     return {
       translatedText: res.data.translated_text || text,
@@ -147,10 +155,11 @@ export async function runRulesEngine({ symptomsText = '', ocrValues = [], follow
         ocr_values: ocrValues,
         follow_up_answers: followUpAnswers,
       },
-      { headers: internalHeaders(), timeout: 10000 }
+      { headers: internalHeaders(), timeout: 25000 }
     );
     return res.data;
-  } catch {
+  } catch (err) {
+    console.error('[AIBridge:Rules] Request failed, using fallback rules:', err.message);
     // Deterministic emergency/urgency fallback if Python service is offline
     const combined = `${symptomsText} ${followUpAnswers.map((a) => `${a.questionText} ${a.answer}`).join(' ')}`.toLowerCase();
     const flags = [];
