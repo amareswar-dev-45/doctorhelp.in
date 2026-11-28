@@ -1,7 +1,10 @@
 import axios from 'axios';
 
-const API_BASE =
-  import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '/api';
+const API_BASE = (
+  import.meta.env.VITE_API_BASE_URL ||
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? 'https://doctorhelp-in-1.onrender.com/api' : '/api')
+).replace(/\/$/, '');
 
 const api = axios.create({
   baseURL: API_BASE,
